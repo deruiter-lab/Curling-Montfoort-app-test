@@ -10,6 +10,7 @@
 
 | Versie | Datum | Wat is er nieuw |
 |---|---|---|
+| 1.054 | 29 dec 2026 | Eigen adres app.curling-montfoort.nl: werkt daar ook offline, en het deelvoorbeeld (WhatsApp) verwijst naar het nieuwe adres. Gebruik wordt geteld met GoatCounter (geen cookies, geen persoonsgegevens, geen namen): geopende schermen, beluisterde uitleg, gestarte toernooien (aantal spelers, banen, duur) en ingevulde uitslagen. Alleen op het echte adres; in de testomgeving wordt niets geteld |
 | 1.053 | 20 dec 2026 | Gesproken uitleg 'Om en om, vier stenen' opnieuw opgenomen: de winnaar van de toss mag kiezen welk team begint |
 | 1.052 | 20 dec 2026 | Toss gecorrigeerd: de winnaar mag kiezen welk team begint (spelregels, venster, snelstart en scorehulp); pagina verspringt niet meer bij openen van het toss-venster |
 | 1.051 | 20 dec 2026 | Gesproken uitleg 'Om en om, vier stenen' opnieuw opgenomen, met de toss bij het officiële toernooi |

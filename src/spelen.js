@@ -19,7 +19,7 @@ const lbl = (icon, t) => icon + '<span>' + t + '</span>';
 {
   const btn = $('#welkom-luister'), a = new Audio('audio/start-welkom.mp3'); a.preload = 'none';
   const set = on => { btn.classList.toggle('on', on); btn.innerHTML = on ? lbl(STP, 'Stop') : lbl(SPK, 'Luister'); };
-  btn.onclick = e => { e.stopPropagation(); if (!a.paused) { a.pause(); a.currentTime = 0; set(false); } else { a.play().then(() => set(true)).catch(() => set(false)); } };
+  btn.onclick = e => { e.stopPropagation(); if (!a.paused) { a.pause(); a.currentTime = 0; set(false); } else { a.play().then(() => { set(true); window.cmTel('luister/welkom', 'Luister: welkom', true); }).catch(() => set(false)); } };
   a.addEventListener('ended', () => set(false));
   window.addEventListener('hashchange', () => { if (!a.paused) { a.pause(); a.currentTime = 0; set(false); } });
 }
@@ -56,6 +56,7 @@ const lbl = (icon, t) => icon + '<span>' + t + '</span>';
   const play = i => {
     cur = i; audio.src = 'audio/snelstart-' + SEG[i][0] + '.mp3';
     center(SEG[i][1]);
+    window.cmTel('luister/' + SEG[i][0], 'Luister: ' + SEG[i][0].replace(/^\d-/, ''), true);
     audio.play().catch(e => { if (cur === i && e.name !== 'AbortError') stop(); }); mark(); // afgebroken door een volgende Luister-knop: niet stoppen
   };
   audio.addEventListener('playing', mark);
@@ -222,6 +223,6 @@ function act(a) {
   else if (a === 'dmin') { h.dur = Math.max(5, h.dur - 1); save(); }
   else if (a === 'dplus') { h.dur = Math.min(60, h.dur + 1); save(); }
   else if (a === 'new') { h.games.vrij = { b: [], acc: 0, since: null }; flash = ''; pose = 'scorebord'; save(); }
-  else if (a === 'save') { const g = curGame(), c = calcBeurten(st.b, st.toss); g.sg = c.g; g.sr = c.r; flash = 'Uitslag staat in het schema.'; pose = 'juicht'; save(); renderNav(); }
+  else if (a === 'save') { const g = curGame(), c = calcBeurten(st.b, st.toss); g.sg = c.g; g.sr = c.r; window.cmTel('scorehulp-uitslag', 'Uitslag via scorehulp', true); flash = 'Uitslag staat in het schema.'; pose = 'juicht'; save(); renderNav(); }
   renderScore();
 }

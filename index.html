@@ -9,15 +9,15 @@
 <meta property="og:site_name" content="Curling Montfoort">
 <meta property="og:title" content="Curling Montfoort · Jouw virtuele spelleider">
 <meta property="og:description" content="Spelregels in het kort, toernooischema en stand bijhouden. Voor groepen die curlen bij Curling Montfoort.">
-<meta property="og:url" content="https://deruiter-lab.github.io/Curling-Montfoort/">
-<meta property="og:image" content="https://deruiter-lab.github.io/Curling-Montfoort/og-preview.jpg">
+<meta property="og:url" content="https://app.curling-montfoort.nl/">
+<meta property="og:image" content="https://app.curling-montfoort.nl/og-preview.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="De virtuele spelleider van Curling Montfoort">
 <meta property="og:locale" content="nl_NL">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://deruiter-lab.github.io/Curling-Montfoort/og-preview.jpg">
+<meta name="twitter:image" content="https://app.curling-montfoort.nl/og-preview.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -959,8 +959,24 @@ const CM = (() => {
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const VERSIE = '1.053', TEST = /-test\//i.test(location.pathname); // testomgeving: eigen adres, eigen opslag
+const VERSIE = '1.054', TEST = /-test\//i.test(location.pathname); // testomgeving: eigen adres, eigen opslag
 const KEY = TEST ? 'cm-toernooi-test-v1' : 'curling-montfoort-v1';
+// gebruik tellen met GoatCounter (geen cookies, geen persoonsgegevens, geen namen); alleen op het echte adres
+const TELLEN = location.hostname === 'app.curling-montfoort.nl' && !TEST;
+const telWacht = [], geteld = new Set();
+function tel(pad, titel, actie) {
+  const d = { path: pad, title: titel || pad, event: !!actie };
+  if (!TELLEN) { if (TEST) console.info('[telling]', d); return; }
+  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count(d); else telWacht.push(d); } catch (e) {}
+}
+if (TELLEN) {
+  window.goatcounter = { no_onload: true };
+  const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js';
+  sc.dataset.goatcounter = 'https://curlingmontfoort.goatcounter.com/count';
+  sc.onload = () => { try { while (telWacht.length) window.goatcounter.count(telWacht.shift()); } catch (e) {} };
+  document.head.appendChild(sc);
+}
+window.cmTel = tel;
 let S = { np: 12, names: '', lanes: 1, mins: 60, start: '19:00', plan: null, confirm: null };
 try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) S = { ...S, ...d, confirm: null }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -1033,6 +1049,8 @@ function pick(v) {
   if (started() && S.confirm !== k) { S.confirm = k; renderOpzet(); return; }
   const b = CM.build(v, players());
   S.plan = { key: k, lanes: S.lanes, v, players: players(), ...b }; S.confirm = null; clearHulp();
+  tel('toernooi-gestart', 'Toernooi gestart', true);
+  tel(`toernooi/${P()}-spelers-${S.lanes}-${S.lanes > 1 ? 'banen' : 'baan'}-${S.mins}-min`, `Toernooi: ${P()} spelers, ${S.lanes} ${S.lanes > 1 ? 'banen' : 'baan'}, ${S.mins} min`, true);
   save(); render(); go(b.mode === 'hussel' ? 'schema' : 'teams');
 }
 
@@ -1141,6 +1159,7 @@ function renderSchema() {
     const g = pl.slots.flat().find(x => x.id === +inp.dataset.g);
     const val = inp.value === '' ? null : Math.max(0, Math.min(99, Math.round(+inp.value)));
     g[inp.dataset.s] = val; inp.value = val ?? ''; save(); renderNav();
+    if (g.sg != null && g.sr != null && !geteld.has(g.id)) { geteld.add(g.id); tel('uitslag-ingevuld', 'Uitslag ingevuld in schema', true); }
     // finales kunnen vrijkomen: schema opnieuw tekenen zonder focus te verliezen
     const wasDone = poulesFlag, sig = pl.finSig; poulesFlag = pl.v.kind === 'poule' && poulesDone(pl);
     if (g.phase === 'poule') syncFinals();
@@ -1228,7 +1247,7 @@ const lbl = (icon, t) => icon + '<span>' + t + '</span>';
 {
   const btn = $('#welkom-luister'), a = new Audio('audio/start-welkom.mp3'); a.preload = 'none';
   const set = on => { btn.classList.toggle('on', on); btn.innerHTML = on ? lbl(STP, 'Stop') : lbl(SPK, 'Luister'); };
-  btn.onclick = e => { e.stopPropagation(); if (!a.paused) { a.pause(); a.currentTime = 0; set(false); } else { a.play().then(() => set(true)).catch(() => set(false)); } };
+  btn.onclick = e => { e.stopPropagation(); if (!a.paused) { a.pause(); a.currentTime = 0; set(false); } else { a.play().then(() => { set(true); window.cmTel('luister/welkom', 'Luister: welkom', true); }).catch(() => set(false)); } };
   a.addEventListener('ended', () => set(false));
   window.addEventListener('hashchange', () => { if (!a.paused) { a.pause(); a.currentTime = 0; set(false); } });
 }
@@ -1265,6 +1284,7 @@ const lbl = (icon, t) => icon + '<span>' + t + '</span>';
   const play = i => {
     cur = i; audio.src = 'audio/snelstart-' + SEG[i][0] + '.mp3';
     center(SEG[i][1]);
+    window.cmTel('luister/' + SEG[i][0], 'Luister: ' + SEG[i][0].replace(/^\d-/, ''), true);
     audio.play().catch(e => { if (cur === i && e.name !== 'AbortError') stop(); }); mark(); // afgebroken door een volgende Luister-knop: niet stoppen
   };
   audio.addEventListener('playing', mark);
@@ -1431,7 +1451,7 @@ function act(a) {
   else if (a === 'dmin') { h.dur = Math.max(5, h.dur - 1); save(); }
   else if (a === 'dplus') { h.dur = Math.min(60, h.dur + 1); save(); }
   else if (a === 'new') { h.games.vrij = { b: [], acc: 0, since: null }; flash = ''; pose = 'scorebord'; save(); }
-  else if (a === 'save') { const g = curGame(), c = calcBeurten(st.b, st.toss); g.sg = c.g; g.sr = c.r; flash = 'Uitslag staat in het schema.'; pose = 'juicht'; save(); renderNav(); }
+  else if (a === 'save') { const g = curGame(), c = calcBeurten(st.b, st.toss); g.sg = c.g; g.sr = c.r; window.cmTel('scorehulp-uitslag', 'Uitslag via scorehulp', true); flash = 'Uitslag staat in het schema.'; pose = 'juicht'; save(); renderNav(); }
   renderScore();
 }
 
@@ -1444,6 +1464,7 @@ function renderNav() {
   $('#sub').hidden = !$('#sub').textContent;
   const v = view(); document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
 }
+const TITELS = { start: 'Startscherm', snel: 'Snelstart-regels', regels: 'Complete spelregels', opzet: 'Toernooi: opzet', teams: 'Toernooi: teams', schema: 'Toernooi: schema', stand: 'Toernooi: stand', score: 'Scorehulp' };
 const VIEWS = ['start', 'snel', 'score', 'regels', 'opzet', 'teams', 'schema', 'stand'];
 function view() { const h = location.hash.slice(1); if (VIEWS.includes(h)) return h; if (/^r-/.test(h)) return 'regels'; return 'start'; }
 function go(v) { if (location.hash !== '#' + v) location.hash = v; else show(); }
@@ -1451,6 +1472,7 @@ let prevView = null;
 const LEIDER = ['opzet', 'teams', 'schema', 'stand', 'score'];
 function show() {
   const v = view(), from = prevView; prevView = v;
+  if (v !== from) tel(v === 'start' ? '/' : '/' + v, TITELS[v] || v);
   // ook bij een directe link het juiste menu tonen
   if (LEIDER.includes(v)) S.role = 'leider'; else if (v === 'snel' || (v === 'regels' && !S.role)) S.role = 'speler';
   if (v !== 'opzet') S.confirm = null; else if (from !== 'opzet') renderOpzet();
@@ -1563,7 +1585,7 @@ window.cmSwooshWatch = box => {
 window.cmSwooshNow = (box, dir) => { box._quiet = Date.now() + 700; window.cmSwoosh(dir); };
 
 // offline beschikbaar maken (alleen op de eigen website, niet in de Claude-weergave)
-if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) { try { navigator.serviceWorker.register('sw.js'); } catch (err) {} }
+if ('serviceWorker' in navigator && /(^|\.)github\.io$|^app\.curling-montfoort\.nl$/.test(location.hostname)) { try { navigator.serviceWorker.register('sw.js'); } catch (err) {} }
 window.addEventListener('hashchange', show);
 // versienummer op het startscherm; in de testomgeving ook een duidelijk label
 const WEERGAVE = { auto: 'automatisch', light: 'licht', dark: 'donker' };
